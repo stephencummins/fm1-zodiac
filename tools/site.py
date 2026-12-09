@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import controls  # noqa: E402  (the panel drawn: tools/controls.py)
+import site_bar  # noqa: E402  (the bar every page carries: tools/site_bar.py)
 SIGNS = [  # name, element, its own knob, a line on its piece
     ("Aries", "fire", "Heat", "Soft low horns and a muted trumpet, a slow swing. When the ram bleats the horns blare."),
     ("Taurus", "earth", "Growth", "Cellos on long notes over a bass that plods, one hoof a beat."),
@@ -62,9 +63,9 @@ EMU_CSS = """<style>
   a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .zwall { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url(../img/wall.png) center top / 360px; image-rendering: pixelated; opacity: var(--zwall);
-    --m: linear-gradient(to right, #000 calc(50% - 560px), transparent calc(50% - 500px), transparent calc(50% + 500px), #000 calc(50% + 560px)); -webkit-mask-image: var(--m); mask-image: var(--m); }
-  .zsheet { max-width: 960px; margin: 24px auto; border: 1px solid var(--rule); background: var(--ground); }
-  @media (max-width: 1000px) { .zsheet { margin: 0; border-width: 0 0 1px; } }
+    --m: linear-gradient(to right, #000 calc(50% - 634px), transparent calc(50% - 574px), transparent calc(50% + 574px), #000 calc(50% + 634px)); -webkit-mask-image: var(--m); mask-image: var(--m); }
+  .zsheet { box-sizing: border-box; max-width: 1148px; margin: 20px auto 24px; border: 1px solid var(--rule); background: var(--ground); }
+  @media (max-width: 1188px) { .zsheet { margin: 0; border-width: 0 0 1px; } }
   .zsheet main { max-width: none; padding: 16px; }
   header.zbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px; margin: 0; max-width: none; border-bottom: 1px solid var(--rule); }
   .bar button, .speak button { border-radius: 0; border-color: var(--ink); background: none; font: 500 13px/1 "IBM Plex Mono", ui-monospace, Menlo, monospace; letter-spacing: 0.045em; padding: 9px 14px; }
@@ -148,14 +149,18 @@ def main(pkg, version, out):
         f'      <li><img src="img/{n.lower()}.png" width="480" height="480" loading="lazy" alt="{n}: the sign\'s picture, as on the FM-1\'s screen">'
         f'<h2>{n.upper()} <span>{el}</span></h2><p>{line}</p></li>' for n, el, knob, line in SIGNS)
     html = (ROOT / "site/index.html").read_text(encoding="utf-8")
+    html = html.replace("{{BAR}}", site_bar.bar("", None)).replace("{{STRIP}}", site_bar.strip("zodiac · twelve signs that play themselves · for the M-VAVE FM-1 · {{VERSION}}"))
+    html = html.replace("{{BARLINKS}}", site_bar.links(""))
     html = html.replace("{{SIGNS}}", signs).replace("{{VERSION}}", version).replace("{{PKG}}", name)
     (out / "index.html").write_text(html, encoding="utf-8")
-    for f in ("brand.css", "mark.png"):
+    for f in ("brand.css", "bar.css", "mark.png"):
         shutil.copy(ROOT / "site" / f, out / f)
     shutil.copytree(ROOT / "site/img", out / "img", dirs_exist_ok=True)
+    shutil.copytree(ROOT / "site/fonts", out / "fonts", dirs_exist_ok=True)
     shutil.copy(ROOT / "site/llms.txt", out / "llms.txt")
     (out / "controls").mkdir(exist_ok=True)
     page = (ROOT / "site/controls.html").read_text(encoding="utf-8")
+    page = page.replace("{{BAR}}", site_bar.bar("../", "controls")).replace("{{STRIP}}", site_bar.strip("zodiac · the controls · {{VERSION}}")).replace("{{BARLINKS}}", site_bar.links("../"))
     (out / "controls/index.html").write_text(page.replace("{{PANEL}}", controls.panel()).replace("{{SKINS}}", controls.skin_buttons()).replace("{{VERSION}}", version),
                                              encoding="utf-8")
     inst = out / "install/index.html"
@@ -165,9 +170,9 @@ def main(pkg, version, out):
     # the base writes the build's name ("zodiac") into its sentences: there it is the firmware's, with a capital
     h = re.sub(r'(?<![\w/.\-=>])zodiac(?![\w.\-/:"])', "Zodiac", h)
     row = "".join(f'<img src="../img/{n.lower()}.png" alt="">' for n, *_ in SIGNS)
-    h = h.replace("</head>", f'<link rel="icon" type="image/png" href="../mark.png">\n{FONTS}\n{INSTALL_CSS}\n</head>')
-    h = h.replace("<body>", f'<body>\n<div class="zbar"><img src="../mark.png" alt=""><a href="../">zodiac</a>'
-                            f'<span>install · {version}</span></div>\n<div class="zrow" aria-hidden="true">{row}</div>')
+    h = h.replace("</head>", f'<link rel="icon" type="image/png" href="../mark.png">\n{FONTS}\n{site_bar.links("../")}\n{INSTALL_CSS}\n</head>')
+    h = h.replace("<body>", f'<body>\n{site_bar.bar("../", "install", theme=None)}\n{site_bar.strip(f"zodiac · install · {version}")}\n'
+                            f'<div class="zrow" aria-hidden="true">{row}</div>')
     inst.write_text(h, encoding="utf-8")
     # the browser emulator: Zodiac's bar and nav on top, and under it the drawing of what every control does
     emu = out / "emu/index.html"
@@ -176,13 +181,10 @@ def main(pkg, version, out):
     if h.count("</head>") != 1 or h.count(head) != 1 or h.count("</main>") != 1:
         raise SystemExit("the emulator's page has changed shape: tools/site.py no longer fits it")
     h = h.replace("<title>zodiac in the browser</title>", "<title>Zodiac in the browser</title>")
-    h = h.replace("</head>", f'<link rel="icon" type="image/png" href="../mark.png">\n{FONTS}\n{EMU_CSS}\n</head>')
-    h = h.replace(head, f'<div class="zwall" aria-hidden="true"></div>\n<div class="zsheet">\n<header class="zbar"><img src="../mark.png" alt=""><h1><a href="../">zodiac</a></h1>'
-                        f'<span class="model">in the browser · {version}</span>'
-                        '<nav aria-label="Zodiac"><button type="button" id="ztheme">theme</button><button type="button" id="zlabels" aria-pressed="true">labels</button><a href="../">home</a>'
-                        '<a href="../controls/">controls</a><a href="../install/">install</a>'
-                        '<a href="https://github.com/stephencummins/fm1-zodiac">source</a><a href="https://aisling.stephen8n.com/">aisling</a>'
-                        '<a href="https://stephen8n.com">stephen8n</a></nav></header>')
+    h = h.replace("</head>", f'<link rel="icon" type="image/png" href="../mark.png">\n{FONTS}\n{site_bar.links("../")}\n{EMU_CSS}\n</head>')
+    h = h.replace(head, '<div class="zwall" aria-hidden="true"></div>\n'
+                        + site_bar.bar("../", "emu", theme="ztheme", h1=True, more='<button type="button" id="zlabels" aria-pressed="true">labels</button>')
+                        + '\n<div class="zsheet">\n' + site_bar.strip(f"zodiac · in the browser · the same firmware the FM-1 runs · {version}"))
     ctl = '<div id="controls"'
     if h.count(ctl) != 1:
         raise SystemExit("the emulator's page has changed shape: tools/site.py no longer fits it")

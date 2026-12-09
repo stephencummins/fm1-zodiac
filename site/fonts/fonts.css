@@ -1,0 +1,3 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* The bar's font, served with the pages. Barlow Semi Condensed, SIL OFL 1.1: see OFL.txt and FROM.txt. */
+@font-face { font-family: 'Barlow Semi Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url(BarlowSemiCondensed-600.woff2) format('woff2'); }

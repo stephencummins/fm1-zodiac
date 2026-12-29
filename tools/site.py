@@ -74,7 +74,7 @@ EMU_CSS = """<style>
   .speak { border-radius: 0; background: none; padding: 14px 16px; }
   .speak summary h2 { font: 12.5px/1.55 "IBM Plex Mono", ui-monospace, Menlo, monospace; letter-spacing: 0.045em; color: var(--muted); font-weight: 400; text-transform: lowercase; }
   .speak input { accent-color: var(--accent); }
-  .zfoot { padding: 18px 16px 22px; font-size: 13.5px; color: var(--muted); border-top: 1px solid var(--rule); } .zfoot p { margin: 0 0 6px; max-width: 80ch; }
+  .zfoot { padding: 18px 16px 22px; font-size: 12px; color: var(--muted); text-align: center; border-top: 1px solid var(--rule); } .zfoot p { margin: 0 auto 6px; max-width: 90ch; text-wrap: balance; }
   .zbar img { width: 32px; height: 32px; flex: none; }
   .zbar h1 { font: 600 19px/1.2 "Archivo", sans-serif; letter-spacing: -0.01em; margin: 0; }
   .zbar h1 a { color: var(--ink); text-decoration: none; }
@@ -192,7 +192,7 @@ def main(pkg, version, out):
     h = h.replace("</main>", "</main>\n<section class=\"zhow\"><p>To begin you need three: OCT− stops the music and starts it again, "
                              "MASTER is the volume, and ALGORITHM turns through the tips on the screen. Each lower button is an effect "
                              "for as long as you hold it. <a href=\"../controls/\">The controls, in words</a>.</p></section>\n<footer class=\"zfoot\"><p>Zodiac is free software under the GNU General Public License, "
-                             "version 3. Source: <a href=\"https://github.com/stephencummins/fm1-zodiac\">github.com/stephencummins/fm1-zodiac</a>.</p>"
+                             "version&nbsp;3. Source: <a href=\"https://github.com/stephencummins/fm1-zodiac\">github.com/stephencummins/fm1-zodiac</a>.</p>"
                              "<p>Not made by or connected with M-VAVE.</p></footer>\n</div>\n" + EMU_JS, 1)
     emu.write_text(h, encoding="utf-8")
     print(f"zodiac's pages: {out}/index.html, install/ and emu/ dressed")
